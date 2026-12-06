@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Low-priority Gradle wrapper for this machine (Guix: custom aapt2, explicit JDK).
+cd "$(dirname "$0")/.."
+export JAVA_HOME="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}"
+exec dev/limited ./gradlew -Pandroid.aapt2FromMavenOverride="$HOME/Android/aapt2-guix/aapt2" "$@"

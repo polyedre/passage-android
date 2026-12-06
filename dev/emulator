@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Start a resource-capped Android emulator on this laptop (needs /dev/kvm access).
+# First run: nix-build dev/emulator.nix -o .emulator-sdk
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export ANDROID_SDK_ROOT="$PWD/.emulator-sdk/libexec/android-sdk"
+export ANDROID_HOME="$ANDROID_SDK_ROOT"
+export ANDROID_AVD_HOME="$PWD/.avd"
+AVD=agepass
+if [ ! -d "$ANDROID_AVD_HOME/$AVD.avd" ]; then
+  mkdir -p "$ANDROID_AVD_HOME"
+  echo no | "$ANDROID_SDK_ROOT"/cmdline-tools/*/bin/avdmanager create avd -n "$AVD" \
+    -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+  cat >> "$ANDROID_AVD_HOME/$AVD.avd/config.ini" <<CFG
+hw.cpu.ncore=2
+hw.ramSize=3072
+disk.dataPartition.size=4G
+hw.keyboard=yes
+hw.gpu.enabled=yes
+hw.gpu.mode=swiftshader_indirect
+CFG
+fi
+# Pin to 2 CPUs: software GPU rendering otherwise spreads over every core.
+exec taskset -c "${EMU_CPUS:-6,7}" nice -n 15 "$ANDROID_SDK_ROOT/emulator/emulator" -avd "$AVD" -cores 2 -memory 3072 \
+  -no-snapshot-save -no-boot-anim -no-audio -gpu swiftshader_indirect "$@"

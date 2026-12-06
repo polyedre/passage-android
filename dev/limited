@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run a command at the lowest CPU/IO priority with capped parallelism.
+# Usage: dev/limited <command...>
+export GOMAXPROCS="${GOMAXPROCS:-2}"
+export GOFLAGS="${GOFLAGS:--p=2}"
+exec nice -n 19 ionice -c 3 "$@"

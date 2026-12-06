@@ -1,0 +1,17 @@
+# JGit / sshj / BouncyCastle use reflection and service loading.
+-keep class org.eclipse.jgit.** { *; }
+-keep class net.schmizz.** { *; }
+-keep class com.hierynomus.** { *; }
+-keep class net.i2p.crypto.eddsa.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.eclipse.jgit.**
+-dontwarn net.schmizz.**
+-dontwarn com.hierynomus.**
+-dontwarn org.bouncycastle.**
+-dontwarn net.i2p.crypto.eddsa.**
+-dontwarn org.slf4j.**
+-dontwarn javax.**
+-dontwarn java.lang.management.**
+-dontwarn org.ietf.jgss.**
+-dontwarn sun.security.**
+-dontwarn com.jcraft.**

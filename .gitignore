@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.emulator-sdk
+.avd/
+*.jks
+*.keystore
+keystore.properties
+.avd/
+.kotlin/
