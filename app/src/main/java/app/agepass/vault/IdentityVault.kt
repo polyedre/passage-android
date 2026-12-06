@@ -27,9 +27,15 @@ class IdentityVault(private val context: Context) {
   /** Whether unlocking requires a biometric / device-credential prompt. */
   val requiresAuth: Boolean get() = meta.exists() && meta.readText() == "1"
 
-  fun save(identity: String) {
+  /**
+   * Encrypts and stores [identity]. With [newKey], a fresh Keystore key is created first.
+   * On a secure device the new key needs a user authentication before its first use:
+   * this throws [android.security.keystore.UserNotAuthenticatedException]; prompt, then
+   * call again with `newKey = false`.
+   */
+  fun save(identity: String, newKey: Boolean = true) {
     val secure = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
-    val key = createKey(secure)
+    val key = if (newKey) createKey(secure) else existingKey()
     val cipher = Cipher.getInstance(TRANSFORMATION)
     cipher.init(Cipher.ENCRYPT_MODE, key)
     val ct = cipher.doFinal(identity.encodeToByteArray())

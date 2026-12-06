@@ -59,12 +59,18 @@ class MainActivity : FragmentActivity(), Host {
     super.onCreate(savedInstanceState)
     // Block screenshots and recents previews (debug builds allow them for development).
     if (!BuildConfig.DEBUG) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+    vm.authenticator = ::prompt
     setContent {
       AgepassTheme {
         BackHandler(enabled = true) { if (!vm.back()) finish() }
         AppRoot(vm, this)
       }
     }
+  }
+
+  override fun onDestroy() {
+    super.onDestroy()
+    if (isFinishing) vm.authenticator = null
   }
 
   override fun onStart() {
@@ -79,13 +85,14 @@ class MainActivity : FragmentActivity(), Host {
   }
 
   override fun authenticate() {
-    if (!app.vault.requiresAuth) {
-      vm.unlock()
-      return
-    }
+    if (!app.vault.requiresAuth) vm.unlock() else prompt { vm.unlock() }
+  }
+
+  /** Biometric or device-credential prompt; unlocks time-bound Keystore keys for a few seconds. */
+  private fun prompt(onSuccess: () -> Unit) {
     val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this),
       object : BiometricPrompt.AuthenticationCallback() {
-        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = vm.unlock()
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
         override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
           if (errorCode != BiometricPrompt.ERROR_USER_CANCELED && errorCode != BiometricPrompt.ERROR_CANCELED) vm.message = errString.toString()
         }

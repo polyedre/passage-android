@@ -1,5 +1,6 @@
 package app.agepass.ui
 
+import android.security.keystore.UserNotAuthenticatedException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,9 @@ class AppViewModel : ViewModel() {
   /** Decrypted content of the entry currently shown. */
   var opened by mutableStateOf<Entry?>(null)
     private set
+
+  /** Set by the Activity: shows the unlock prompt and calls back on success. */
+  var authenticator: ((onSuccess: () -> Unit) -> Unit)? = null
 
   init {
     refreshGate()
@@ -110,15 +114,32 @@ class AppViewModel : ViewModel() {
 
   fun createIdentity() = work("Generating post-quantum key…") {
     val kp = app.age.generate()
-    app.vault.save(kp.identity)
-    app.unlock(kp.identity)
-    recipient = kp.recipient
+    persistIdentity(kp.identity, kp.recipient)
   }
 
   fun importIdentity(text: String) = work("Importing key…") {
     val id = Age.requirePqIdentity(text)
     val r = app.age.recipientOf(id) // validates the key
-    app.vault.save(id)
+    persistIdentity(id, r)
+  }
+
+  /** Saves the identity in the vault, asking for biometric / device credential if the new key needs it. */
+  private suspend fun persistIdentity(id: String, r: String) {
+    try {
+      app.vault.save(id)
+    } catch (e: UserNotAuthenticatedException) {
+      val auth = authenticator ?: throw e
+      withContext(Dispatchers.Main) {
+        auth {
+          work("Saving key…") {
+            app.vault.save(id, newKey = false)
+            app.unlock(id)
+            recipient = r
+          }
+        }
+      }
+      return
+    }
     app.unlock(id)
     recipient = r
   }
